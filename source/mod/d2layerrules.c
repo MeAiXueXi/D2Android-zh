@@ -27,6 +27,7 @@
 #define LOP_LINE   4
 #define LOP_GLYPH  5
 #define LOP_TABLE  7
+#define LOP_MONO   8
 
 typedef struct {
     unsigned char kind;
@@ -136,6 +137,19 @@ static int layerParse(const unsigned char* buf, int n, LayerList* list, char (*t
             }
             op->text[op->len] = 0;
             at += 9 + 2 * op->len;
+        }
+        else if (kind == LOP_MONO) {
+            if (at + 9 > n) return -1;
+            op->x = (short) lyrU16(buf + at + 1);
+            op->y = (short) lyrU16(buf + at + 3);
+            op->a = buf[at + 5];
+            op->b = buf[at + 6];
+            op->c = buf[at + 7];
+            op->len = buf[at + 8];
+            if (op->a == 0 || op->a > 64 || op->b == 0 || op->b > 16 || op->len == 0 || op->len > 128 || at + 9 + op->len > n) return -1;
+            unsigned char* dst = (unsigned char*) op->text;
+            for (int i = 0; i < op->len; i++) dst[i] = buf[at + 9 + i];
+            at += 9 + op->len;
         }
         else if (kind == LOP_PIC) {
             if (at + 20 > n) return -1;

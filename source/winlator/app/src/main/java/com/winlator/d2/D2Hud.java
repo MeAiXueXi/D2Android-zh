@@ -486,7 +486,51 @@ public final class D2Hud {
     }
 
 
+    private static boolean hasUnicode(String text) {
+        if (text == null) return false;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) > 0xFF) return true;
+        }
+        return false;
+    }
+
+    private Paint prepareUnicodePaint(float virtualHeight, float scale, Paint source, int fallbackColor) {
+        Paint p = unicodePaint;
+        p.setTypeface(virtualHeight >= 14 || source == stonePixelText ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+        p.setTextSize(Math.max(10f, virtualHeight * 0.85f) * scale);
+        int alpha = source != null ? source.getAlpha() : 255;
+        int color = fallbackColor;
+        if (source == stonePixelText) color = 0xFF1A1815;
+        else if (source == redPixelText) color = 0xFFD03030;
+        else if (source == goldText || source == goldPixelText) color = 0xFFC8B074;
+        p.setColor((color & 0x00FFFFFF) | (alpha << 24));
+        return p;
+    }
+
+    private final Paint unicodePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private void drawUnicodeText(Canvas canvas, String text, float cx, float cy, float virtualHeight, float scale,
+                                 Paint source, int fallbackColor, Paint.Align align) {
+        Paint p = prepareUnicodePaint(virtualHeight, scale, source, fallbackColor);
+        p.setTextAlign(align);
+        Paint.FontMetrics fm = p.getFontMetrics();
+        float y = cy - (fm.ascent + fm.descent) * 0.5f;
+        if (source != stonePixelText) {
+            Paint shadow = unicodeShadowPaint;
+            shadow.set(p);
+            shadow.setColor((p.getAlpha() << 24));
+            canvas.drawText(text, cx + Math.max(1f, scale * 0.6f), y + Math.max(1f, scale * 0.6f), shadow);
+        }
+        canvas.drawText(text, cx, y, p);
+    }
+
+    private final Paint unicodeShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
     public int smallTextWidth(String text) {
+        if (hasUnicode(text)) {
+            Paint p = prepareUnicodePaint(14f, 1f, goldText, 0xFFC8B074);
+            return Math.max(1, (int) Math.ceil(p.measureText(text)) + 2);
+        }
         return D2FontText.width(smallFontWidth, text);
     }
 
@@ -505,6 +549,19 @@ public final class D2Hud {
 
 
     public void drawSmallText(Canvas canvas, String text, float cx, float cy, float scale, int alpha, int rgb) {
+        if (hasUnicode(text)) {
+            Paint p = prepareUnicodePaint(14f, scale, null, 0xFF000000 | rgb);
+            p.setAlpha(alpha);
+            p.setTextAlign(Paint.Align.CENTER);
+            Paint.FontMetrics fm = p.getFontMetrics();
+            float y = cy - (fm.ascent + fm.descent) * 0.5f;
+            Paint shadow = unicodeShadowPaint;
+            shadow.set(p);
+            shadow.setColor(alpha << 24);
+            canvas.drawText(text, cx + Math.max(1f, scale * 0.6f), y + Math.max(1f, scale * 0.6f), shadow);
+            canvas.drawText(text, cx, y, p);
+            return;
+        }
         Paint with = colourText(rgb);
         int old = with.getAlpha();
         with.setAlpha(alpha);
@@ -513,6 +570,10 @@ public final class D2Hud {
     }
 
     private void smallGlyphs(Canvas canvas, String text, float cx, float cy, float scale, Paint with) {
+        if (hasUnicode(text)) {
+            drawUnicodeText(canvas, text, cx, cy, 14f, scale, with, 0xFFC8B074, Paint.Align.CENTER);
+            return;
+        }
         float x = cx - smallTextWidth(text) * scale / 2, y = cy - 7 * scale;
         text = D2FontText.map(text);
         for (int i = 0; i < text.length(); i++) {
@@ -972,6 +1033,10 @@ public final class D2Hud {
 
 
     public int textWidth(String text) {
+        if (hasUnicode(text)) {
+            Paint p = prepareUnicodePaint(16f, 1f, goldText, 0xFFC8B074);
+            return Math.max(1, (int) Math.ceil(p.measureText(text)) + 2);
+        }
         return D2FontText.width(fontWidth, text);
     }
 
@@ -982,6 +1047,10 @@ public final class D2Hud {
 
 
     public void drawText(Canvas canvas, String text, float cx, float cy, float scale, int rgb) {
+        if (hasUnicode(text)) {
+            drawUnicodeText(canvas, text, cx, cy, 16f, scale, null, 0xFF000000 | rgb, Paint.Align.CENTER);
+            return;
+        }
         glyphs(canvas, text, cx, cy, scale, colourText(rgb));
     }
 
@@ -998,6 +1067,10 @@ public final class D2Hud {
 
     private void glyphsSharp(Canvas canvas, String text, float cx, float cy, int s, Bitmap[] glyphs, int[] widths,
                              int full, int base, Paint with) {
+        if (hasUnicode(text)) {
+            drawUnicodeText(canvas, text, cx, cy, full, s, with, 0xFFC8B074, Paint.Align.CENTER);
+            return;
+        }
         int tw = D2FontText.width(widths, text);
         float x = Math.round(cx - tw * s / 2f), y = Math.round(cy - base * s);
         text = D2FontText.map(text);
@@ -1011,6 +1084,10 @@ public final class D2Hud {
     }
 
     private void glyphs(Canvas canvas, String text, float cx, float cy, float scale, Paint with) {
+        if (hasUnicode(text)) {
+            drawUnicodeText(canvas, text, cx, cy, 16f, scale, with, 0xFFC8B074, Paint.Align.CENTER);
+            return;
+        }
         float x = cx - textWidth(text) * scale / 2, y = cy - 8 * scale;
         text = D2FontText.map(text);
         for (int i = 0; i < text.length(); i++) {
@@ -1155,6 +1232,10 @@ public final class D2Hud {
 
 
     public int tinyTextWidth(String text) {
+        if (hasUnicode(text)) {
+            Paint p = prepareUnicodePaint(11f, 1f, goldText, 0xFFC8B074);
+            return Math.max(1, (int) Math.ceil(p.measureText(text)) + 2);
+        }
         return tinyFont != null ? D2FontText.width(tinyFontWidth, text) : smallTextWidth(text);
     }
 
@@ -1169,6 +1250,18 @@ public final class D2Hud {
     }
 
     private void drawTinyText(Canvas canvas, String text, float at, float bottom, float scale, int rgb, boolean right) {
+        if (hasUnicode(text)) {
+            Paint p = prepareUnicodePaint(11f, scale, null, 0xFF000000 | rgb);
+            p.setTextAlign(right ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            Paint.FontMetrics fm = p.getFontMetrics();
+            float y = bottom - fm.descent;
+            Paint shadow = unicodeShadowPaint;
+            shadow.set(p);
+            shadow.setColor(0xD0000000);
+            canvas.drawText(text, at + Math.max(1f, scale * 0.5f), y + Math.max(1f, scale * 0.5f), shadow);
+            canvas.drawText(text, at, y, p);
+            return;
+        }
         Bitmap[] glyphs = tinyFont != null ? tinyFont : smallFont;
         int[] widths = tinyFont != null ? tinyFontWidth : smallFontWidth;
         Paint with = colourText(rgb);

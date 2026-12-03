@@ -330,8 +330,8 @@ public class D2SettingsActivity extends D2Activity {
                 String gameLanguage = gameLanguageName();
                 if (gameLanguage != null) box.addView(hint(getString(R.string.settings_language_game, gameLanguage)));
                 RadioGroup languageGroup = new RadioGroup(this);
-                String[] languages = {D2Text.AUTO, D2Text.GERMAN, D2Text.ENGLISH, D2Text.FRENCH, D2Text.SPANISH, D2Text.ITALIAN};
-                int[] languageLabels = {R.string.settings_language_auto, R.string.settings_language_de, R.string.settings_language_en,
+                String[] languages = {D2Text.AUTO, D2Text.CHINESE, D2Text.GERMAN, D2Text.ENGLISH, D2Text.FRENCH, D2Text.SPANISH, D2Text.ITALIAN};
+                int[] languageLabels = {R.string.settings_language_auto, R.string.settings_language_zh, R.string.settings_language_de, R.string.settings_language_en,
                     R.string.settings_language_fr, R.string.settings_language_es, R.string.settings_language_it};
                 String current = D2Settings.appLanguage(this);
                 for (int i = 0; i < languages.length; i++) {
@@ -627,6 +627,7 @@ public class D2SettingsActivity extends D2Activity {
         String iso = D2AppLanguage.gameIso(D2Settings.gameLanguage(this));
         if (iso == null) return null;
         switch (iso) {
+            case D2AppLanguage.CHINESE: return getString(R.string.settings_language_zh);
             case D2AppLanguage.GERMAN: return getString(R.string.settings_language_de);
             case D2AppLanguage.ENGLISH: return getString(R.string.settings_language_en);
             case D2AppLanguage.FRENCH: return getString(R.string.settings_language_fr);

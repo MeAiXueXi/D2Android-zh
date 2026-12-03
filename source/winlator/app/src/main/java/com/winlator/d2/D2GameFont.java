@@ -1,5 +1,10 @@
 package com.winlator.d2;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+
 import java.io.IOException;
 
 
@@ -46,7 +51,33 @@ final class D2GameFont {
     }
 
 
+    private static boolean hasUnicode(String text) {
+        if (text == null) return false;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) > 0xFF) return true;
+        }
+        return false;
+    }
+
+    private Paint unicodePaint(int rgb, int gainPercent) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(height >= 14 || rgb == STONE_RGB ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        p.setTextSize(Math.max(11f, height * 0.88f));
+        if (rgb == STONE_RGB) {
+            p.setColor(0xFF1A1815);
+            return p;
+        }
+        int r = Math.min(255, ((rgb >> 16) & 0xFF) * gainPercent / 100);
+        int g = Math.min(255, ((rgb >> 8) & 0xFF) * gainPercent / 100);
+        int b = Math.min(255, (rgb & 0xFF) * gainPercent / 100);
+        p.setColor(0xFF000000 | (r << 16) | (g << 8) | b);
+        return p;
+    }
+
     int width(String text) {
+        if (hasUnicode(text)) {
+            return Math.max(1, (int) Math.ceil(unicodePaint(0xFFFFFF, 100).measureText(text)) + 2);
+        }
         return D2FontText.width(widths, text);
     }
 
@@ -70,6 +101,24 @@ final class D2GameFont {
 
 
     Img render(String text, int rgb, int gainPercent) {
+        if (hasUnicode(text)) {
+            int w = Math.max(1, width(text)), h = Math.max(1, height);
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            Paint p = unicodePaint(rgb, gainPercent);
+            Paint.FontMetrics fm = p.getFontMetrics();
+            float y = (h - (fm.ascent + fm.descent)) * 0.5f;
+            if (rgb != STONE_RGB) {
+                Paint shadow = new Paint(p);
+                shadow.setColor(0xD0000000);
+                c.drawText(text, 2f, y + 1f, shadow);
+            }
+            c.drawText(text, 1f, y, p);
+            int[] out = new int[w * h];
+            bmp.getPixels(out, 0, w, 0, 0, w, h);
+            bmp.recycle();
+            return new Img(w, h, out);
+        }
         text = D2FontText.map(text);
         int w = Math.max(1, width(text)), h = Math.max(1, height);
         int[] out = new int[w * h];
@@ -112,6 +161,20 @@ final class D2GameFont {
     java.util.List<String> wrap(String text, float maxWidth) {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String paragraph : text.split("\n")) {
+            if (hasUnicode(paragraph)) {
+                StringBuilder line = new StringBuilder();
+                for (int i = 0; i < paragraph.length(); i++) {
+                    char ch = paragraph.charAt(i);
+                    String next = line.toString() + ch;
+                    if (line.length() > 0 && width(next) > maxWidth) {
+                        out.add(line.toString());
+                        line = new StringBuilder();
+                    }
+                    line.append(ch);
+                }
+                out.add(line.toString());
+                continue;
+            }
             StringBuilder line = new StringBuilder();
             for (String word : paragraph.split(" ")) {
                 String next = line.length() == 0 ? word : line + " " + word;

@@ -147,6 +147,7 @@ final class D2LayerArt implements D2InfoLayer.Art {
 
     @Override
     public int width(int font, String text) {
+        if (D2Layer.hasUnicode(text)) return D2Layer.unicodeWidth(font, text);
         int[] w = widths.get(font);
         return w == null || text == null ? 0 : D2FontText.width(w, text);
     }

@@ -77,11 +77,11 @@ final class D2StartPage extends FrameLayout {
     private D2StartLayout layout;
 
     private Bitmap extension;
-    private Bitmap backdrop, hint, count, footer, classic, button, buttonPressed;
+    private Bitmap backdrop, hint, count, footer, classic, repo, button, buttonPressed;
 
-    private final int licencesFrom, licencesWidth, footerWidth;
+    private final int licencesFrom, licencesWidth, footerWidth, repoWidth;
 
-    private final View classicTap, licencesTap, modTap;
+    private final View classicTap, repoTap, licencesTap, modTap;
 
     private final Bitmap[] cardFrames = new Bitmap[3];
     private Bitmap[] blackLeft, blackRight, fireLeft, fireRight;
@@ -118,7 +118,10 @@ final class D2StartPage extends FrameLayout {
             : D2CharacterList.anyStartable(characters) ? R.string.start_hint : R.string.start_hint_none;
         hint = bitmap(art.formal10.render(context.getString(hintText), 0xA0A0A0));
 
-        classic = bitmap(art.formal10.render(context.getString(R.string.start_classic), 0xA0A0A0));
+        classic = bitmap(art.formal10.render(D2Brand.label(), 0xFFD966));
+        String repoText = D2Brand.repoLabel();
+        repo = bitmap(art.formal10.render(repoText, 0x7CC6FE));
+        repoWidth = art.formal10.width(repoText);
 
 
         String lead = context.getString(R.string.start_trademark) + "   ", licences = context.getString(R.string.start_licenses);
@@ -152,8 +155,11 @@ final class D2StartPage extends FrameLayout {
             addView(stone, new LayoutParams(0, 0));
         }
         classicTap = new View(context);
-        classicTap.setOnClickListener((v) -> host.button(6));
+        classicTap.setOnClickListener((v) -> D2Brand.open(context));
         addView(classicTap, new LayoutParams(0, 0));
+        repoTap = new View(context);
+        repoTap.setOnClickListener((v) -> D2Brand.openRepo(context));
+        addView(repoTap, new LayoutParams(0, 0));
         licencesTap = new View(context);
         licencesTap.setOnClickListener((v) -> host.button(5));
         addView(licencesTap, new LayoutParams(0, 0));
@@ -163,6 +169,7 @@ final class D2StartPage extends FrameLayout {
 
         for (Stone stone : stones) D2PadFocus.frame(stone);
         D2PadFocus.frame(classicTap);
+        D2PadFocus.frame(repoTap);
         D2PadFocus.frame(licencesTap);
         D2PadFocus.frame(modTap);
         for (D2SaveHeader.Info c : characters) rows.addView(new Card(context, c, c == characters.get(0)));
@@ -224,6 +231,12 @@ final class D2StartPage extends FrameLayout {
         cp.leftMargin = Math.round(l.menuX - l.menuWidth / 4f);
         cp.topMargin = Math.round(l.classicY - 8 * l.u);
         classicTap.setLayoutParams(cp);
+        LayoutParams rp = (LayoutParams) repoTap.getLayoutParams();
+        rp.width = Math.round(repoWidth * l.footerScale + 24 * l.u);
+        rp.height = Math.round(28 * l.u);
+        rp.leftMargin = Math.round(l.menuX - rp.width / 2f);
+        rp.topMargin = Math.round(l.repoY - 6 * l.u);
+        repoTap.setLayoutParams(rp);
         View licences = licencesTap;
         LayoutParams lp = (LayoutParams) licences.getLayoutParams();
 
@@ -402,6 +415,7 @@ final class D2StartPage extends FrameLayout {
         scroll.setDescendantFocusability(focusable ? FOCUS_AFTER_DESCENDANTS : FOCUS_BLOCK_DESCENDANTS);
         for (Stone stone : stones) stone.setFocusable(focusable);
         classicTap.setFocusable(focusable);
+        repoTap.setFocusable(focusable);
         licencesTap.setFocusable(focusable);
         modTap.setFocusable(focusable);
     }
@@ -616,6 +630,7 @@ final class D2StartPage extends FrameLayout {
                 canvas.drawRect(l.left + 40 * l.u, l.lineY, l.right - 40 * l.u, l.lineY + Math.max(1, 2 * l.u), line);
             }
             centred(canvas, classic, l.menuX, l.classicY, l.classicScale);
+            centred(canvas, repo, l.menuX, l.repoY, l.footerScale);
             centred(canvas, footer, l.menuX, l.footerY, l.footerScale);
         }
 

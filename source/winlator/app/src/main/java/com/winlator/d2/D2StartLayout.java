@@ -51,7 +51,7 @@ final class D2StartLayout {
     static final float STATUS_MIN_UNITS = 1f;
     final float scrollX, countY, lineY, buttonsTop, buttonWidth, buttonHeight, firstGap, gap, footerY;
 
-    final float classicY;
+    final float classicY, repoY;
 
 
 
@@ -99,8 +99,9 @@ final class D2StartLayout {
         buttonHeight = 35 * 2.2f * u;
         firstGap = 22 * u;
         gap = 10 * u;
-        footerY = height - 34 * u;
-        classicY = footerY - 40 * u;
+        footerY = height - 26 * u;
+        repoY = footerY - 30 * u;
+        classicY = repoY - 32 * u;
         rowHeight = 214 * u;
         cardHeight = 200 * u;
         textScale = 2 * u;

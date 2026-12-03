@@ -18,6 +18,7 @@
     <string name="settings_language_hint">Changes only the app\'s texts, not the game\'s language. That comes from your installation (game folder).</string>
     <string name="settings_language_game">Your game\'s language: %1$s</string>
     <string name="settings_language_auto">Automatic (like the game)</string>
+    <string name="settings_language_zh" translatable="false">简体中文</string>
     <string name="settings_language_de">German</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_fr">French</string>

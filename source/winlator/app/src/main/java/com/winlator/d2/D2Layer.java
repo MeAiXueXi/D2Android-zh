@@ -1,5 +1,10 @@
 package com.winlator.d2;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -51,7 +56,34 @@ final class D2Layer {
 
     static final int MAX_OPS = 400, MAX_TEXT = 63, PICTURES = 256, HEAD = 22, PACKET = 248, MAX_PARTS = 32;
 
-    private static final int OP_RECT = 1, OP_TEXT = 2, OP_PIC = 3, OP_LINE = 4, OP_GLYPH = 5, OP_TABLE = 7;
+    private static final int OP_RECT = 1, OP_TEXT = 2, OP_PIC = 3, OP_LINE = 4, OP_GLYPH = 5, OP_TABLE = 7, OP_MONO = 8;
+
+    static boolean hasUnicode(String text) {
+        if (text == null) return false;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) > 0xFF) return true;
+        }
+        return false;
+    }
+
+    private static int monoHeight(int font) {
+        if (font == FONT6) return 10;
+        if (font == FONT16 || font == FORMAL12) return 14;
+        return 12;
+    }
+
+    private static Paint monoPaint(int h) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(h >= 14 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        p.setTextSize(Math.max(9f, h - 1f));
+        p.setColor(0xFFFFFFFF);
+        return p;
+    }
+
+    static int unicodeWidth(int font, String text) {
+        int h = monoHeight(font);
+        return Math.max(1, (int) Math.ceil(monoPaint(h).measureText(text)) + 2);
+    }
 
     private final List<byte[]> ops = new ArrayList<>();
     private final String[] table = new String[PICTURES];
@@ -77,6 +109,44 @@ final class D2Layer {
 
     D2Layer text(int x, int y, int font, int colour, int align, String text) {
         if (text == null || text.isEmpty()) return this;
+        if (hasUnicode(text)) {
+            int h = monoHeight(font);
+            Paint p = monoPaint(h);
+            int totalW = Math.max(1, (int) Math.ceil(p.measureText(text)) + 2);
+            int drawX = align == CENTRE ? x - totalW / 2 : (align == RIGHT ? x - totalW : x);
+            int drawY = y - h + 2;
+            Bitmap bmp = Bitmap.createBitmap(totalW, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            Paint.FontMetrics fm = p.getFontMetrics();
+            c.drawText(text, 1f, (h - (fm.ascent + fm.descent)) * 0.5f, p);
+            int[] px = new int[totalW * h];
+            bmp.getPixels(px, 0, totalW, 0, 0, totalW, h);
+            bmp.recycle();
+            for (int off = 0; off < totalW; off += 64) {
+                int cw = Math.min(64, totalW - off);
+                int len = (cw * h + 7) / 8;
+                byte[] op = new byte[9 + len];
+                op[0] = OP_MONO;
+                op[1] = lo(drawX + off);
+                op[2] = hi(drawX + off);
+                op[3] = lo(drawY);
+                op[4] = hi(drawY);
+                op[5] = (byte) cw;
+                op[6] = (byte) h;
+                op[7] = (byte) colour;
+                op[8] = (byte) len;
+                for (int row = 0; row < h; row++) {
+                    for (int col = 0; col < cw; col++) {
+                        if (((px[row * totalW + off + col] >>> 24) & 0xFF) >= 96) {
+                            int idx = row * cw + col;
+                            op[9 + (idx >> 3)] |= (byte) (1 << (idx & 7));
+                        }
+                    }
+                }
+                add(op, true);
+            }
+            return this;
+        }
         String t = text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
         byte[] op = new byte[9 + 2 * t.length()];
         op[0] = OP_TEXT;

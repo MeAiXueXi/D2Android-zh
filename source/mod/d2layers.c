@@ -341,6 +341,29 @@ static void lyrDrawOp(const LayerOp* op, int sw, int sh) {
         fDrawText((const wchar_t*) op->text, x, op->y, op->b, 0);
         fSetTextSize(old);
     }
+    else if (op->kind == LOP_MONO) {
+        static const unsigned char MONO_PAL[16] = {
+            0xFF, 0x0A, 0x84, 0x97, 0x6F, 0xD0, 0x00, 0x6F,
+            0x6F, 0x6F, 0x60, 0x60, 0xFF, 0xFF, 0xFF, 0xFF
+        };
+        unsigned char col = MONO_PAL[op->c & 15];
+        int w = op->a, h = op->b;
+        const unsigned char* bits = (const unsigned char*) op->text;
+        for (int row = 0; row < h; row++) {
+            int col_x = 0;
+            while (col_x < w) {
+                int idx = row * w + col_x;
+                if (!((bits[idx >> 3] >> (idx & 7)) & 1)) { col_x++; continue; }
+                int start = col_x;
+                while (col_x < w) {
+                    int idx2 = row * w + col_x;
+                    if (!((bits[idx2 >> 3] >> (idx2 & 7)) & 1)) break;
+                    col_x++;
+                }
+                lyrRect(op->x + start, op->y + row, op->x + col_x, op->y + row + 1, col, 5, sw, sh);
+            }
+        }
+    }
     else if (op->kind == LOP_PIC || op->kind == LOP_GLYPH) {
         if (op->x >= sw || op->y >= sh || (op->kind == LOP_PIC && (op->x + op->w <= 0 || op->y + op->h <= 0))) return;
         int height = 0;

@@ -130,7 +130,7 @@ public class D2LaunchActivity extends D2Activity {
         }
         D2Updates.start(this);
         D2Telemetry.start(this, spieltest);
-        boolean news = D2Updates.newsAfterUpdate(this);
+        boolean news = false;
 
         openInstall = D2LaunchStart.installAfterQuit(getIntent().getBooleanExtra(D2KeepAliveService.EXTRA_THEN_INSTALL, false),
             savedInstanceState != null, (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0);
@@ -1306,9 +1306,9 @@ public class D2LaunchActivity extends D2Activity {
         }
         if (!first && pending == null) return false;
         final File source = pending != null ? new File(pending) : GameLocator.sourceDir(this);
+        final boolean bundled = first && D2BundledGame.hasBundledGame(this);
 
-
-        if (source == null && !(first && (D2Umzug.heldInstallation(D2Store.base())
+        if (!bundled && source == null && !(first && (D2Umzug.heldInstallation(D2Store.base())
             || D2Umzug.ready(D2Store.game())))) return false;
         if (moving) return true;
         moving = true;
@@ -1320,7 +1320,12 @@ public class D2LaunchActivity extends D2Activity {
             try {
                 D2Umzug.Progress progress = (what, done, total) -> status(getString(what.endsWith(D2Umzug.CHECKING)
                     ? R.string.move_checking : R.string.move_progress, done >> 20, total >> 20));
-                if (!first) {
+                if (bundled) {
+                    D2Store.init(this);
+                    D2BundledGame.unpack(this, D2Store.base(), progress);
+                    D2Trace.log("bundled game unpacked into the app");
+                }
+                else if (!first) {
                     D2Umzug.importGame(source, D2Store.base(), progress);
                     GameLocator.importDone(this);
                     D2Trace.log("folder copied into the app: " + source);
@@ -1348,8 +1353,9 @@ public class D2LaunchActivity extends D2Activity {
                 status("");
                 reloadStartPage();
 
-                if (first) Toast.makeText(getApplicationContext(), R.string.move_done_hint, Toast.LENGTH_LONG).show();
+                if (first && !bundled) Toast.makeText(getApplicationContext(), R.string.move_done_hint, Toast.LENGTH_LONG).show();
                 if (thenStart) prepareAndLaunch();
+                else if (bundled) showCheckedFolder();
                 else offerCleanup();
             });
         }, "d2-umzug").start();
